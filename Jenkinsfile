@@ -47,9 +47,12 @@ pipeline {
 
                         def version = readFile("release.version").trim()
 
-                        // Build the Docker image
+                        // Pull the UBI base images and skip the layer cache: otherwise a rebuild for a new
+                        // hopsworks.version reuses the base image on this agent and its cached
+                        // `microdnf update` layer, and publishes the packages of an earlier build.
                         sh """
-                            make docker_build
+                            grep -rh --include=Dockerfile '^FROM registry.access.redhat.com/' docker-images | cut -d' ' -f2 | sort -u | xargs -n1 docker pull
+                            DOCKER_BUILD_ARGS=--no-cache make docker_build
                         """
 
                         def builder = new ImageBuilder(this)
